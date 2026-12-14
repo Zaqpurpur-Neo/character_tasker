@@ -1,8 +1,9 @@
-import 'package:hive_ce/hive.dart';
+import 'package:flutter/foundation.dart';
+import 'package:hive_ce_flutter/adapters.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/category_type.dart';
-import '../models/category.dart';
+import '../models/category.dart' as models;
 
 class CategoryTypeRepository {
   final Box<CategoryType> _box;
@@ -57,7 +58,7 @@ class CategoryTypeRepository {
   }
 
   Future<String?> delete(String id) async {
-    final catBox = Hive.box<Category>('categories');
+    final catBox = Hive.box<models.Category>('categories');
     final used = catBox.values.any((c) => c.categoryTypeId == id);
     if (used) {
       return 'Cannot delete: this type is used by one or more categories.';
