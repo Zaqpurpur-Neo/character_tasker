@@ -1,8 +1,7 @@
 import 'dart:io';
 
+import 'package:da_art_list/data/services/image_services.dart';
 import 'package:flutter/material.dart';
-
-import '../../data/services/image_service.dart';
 
 /// A field that shows an image preview and allows picking a new image or removing it.
 class ImagePickerField extends StatelessWidget {

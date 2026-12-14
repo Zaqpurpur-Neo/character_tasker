@@ -1,9 +1,12 @@
+import 'package:da_art_list/features/categories/category_detail_page.dart';
+import 'package:da_art_list/features/categories/category_form_page.dart';
+import 'package:da_art_list/features/categories/category_list_page.dart';
+import 'package:da_art_list/features/category_types/category_type_page.dart';
 import 'package:da_art_list/features/shell/main_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-// Simple placeholder page for now.
-// We use a Scaffold with an AppBar to clearly show the page title.
+// Simple placeholder page for now
 Widget _placeholderPage(String title) => Scaffold(
   appBar: AppBar(title: Text(title)),
   body: Center(child: Text('Placeholder for $title')),
@@ -15,13 +18,11 @@ final GoRouter appRouter = GoRouter(
     // --- SHELL ROUTE (Contains the bottom navigation bar) ---
     ShellRoute(
       builder: (context, state, child) {
-        // We pass the current URI to the shell so it can highlight the correct tab
         return MainShell(child: child, currentUri: state.uri);
       },
       routes: [
         GoRoute(
           path: '/',
-          // NoTransitionPage prevents the default slide animation when switching tabs
           pageBuilder: (context, state) =>
               NoTransitionPage(child: _placeholderPage('Home')),
         ),
@@ -33,7 +34,7 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/categories',
           pageBuilder: (context, state) =>
-              NoTransitionPage(child: _placeholderPage('Categories')),
+              NoTransitionPage(child: const CategoryListPage()),
         ),
         GoRoute(
           path: '/history',
@@ -58,19 +59,21 @@ final GoRouter appRouter = GoRouter(
     ),
     GoRoute(
       path: '/category/new',
-      builder: (context, state) => _placeholderPage('New Category'),
+      builder: (context, state) => const CategoryFormPage(),
     ),
     GoRoute(
       path: '/category/:id',
-      builder: (context, state) => _placeholderPage('Category Details'),
+      builder: (context, state) =>
+          CategoryDetailPage(categoryId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/category/:id/edit',
-      builder: (context, state) => _placeholderPage('Edit Category'),
+      builder: (context, state) =>
+          CategoryFormPage(categoryId: state.pathParameters['id']),
     ),
     GoRoute(
       path: '/category-types',
-      builder: (context, state) => _placeholderPage('Category Types'),
+      builder: (context, state) => const CategoryTypePage(),
     ),
   ],
 );

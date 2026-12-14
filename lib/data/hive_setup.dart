@@ -5,9 +5,9 @@ import 'package:uuid/uuid.dart';
 import 'models/category_type.dart';
 import 'models/category.dart';
 import 'models/character.dart';
+
 // Import the main file, NOT the .g.dart part file.
 // This gives us access to the generated Hive.registerAdapters() method.
-import 'hive_adapters.dart';
 
 Future<void> initHive() async {
   await Hive.initFlutter();

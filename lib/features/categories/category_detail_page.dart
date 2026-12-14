@@ -1,16 +1,15 @@
 import 'dart:io';
 
+import 'package:da_art_list/data/models/category.dart';
+import 'package:da_art_list/data/models/character.dart';
+import 'package:da_art_list/data/repositories/category_repository.dart';
+import 'package:da_art_list/data/repositories/category_type_repository.dart';
+import 'package:da_art_list/data/repositories/character_repository.dart';
+import 'package:da_art_list/shared/widgets/confirm_dialog.dart';
+import 'package:da_art_list/shared/widgets/empty_state.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-
-import '../../data/repositories/category_repository.dart';
-import '../../data/repositories/category_type_repository.dart';
-import '../../data/repositories/character_repository.dart';
-import '../../data/models/category.dart';
-import '../../data/models/character.dart';
-import '../../shared/widgets/confirm_dialog.dart';
-import '../../shared/widgets/empty_state.dart';
 
 class CategoryDetailPage extends StatelessWidget {
   final String categoryId;
