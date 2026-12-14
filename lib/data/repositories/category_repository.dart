@@ -1,6 +1,5 @@
 import 'package:da_art_list/data/services/image_services.dart';
 import 'package:flutter/foundation.dart';
-import 'package:hive_ce/hive.dart';
 import 'package:hive_ce_flutter/adapters.dart';
 import 'package:uuid/uuid.dart';
 
