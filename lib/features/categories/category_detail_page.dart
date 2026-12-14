@@ -7,6 +7,7 @@ import 'package:da_art_list/data/repositories/category_type_repository.dart';
 import 'package:da_art_list/data/repositories/character_repository.dart';
 import 'package:da_art_list/shared/widgets/confirm_dialog.dart';
 import 'package:da_art_list/shared/widgets/empty_state.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';

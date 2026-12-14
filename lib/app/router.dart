@@ -2,7 +2,12 @@ import 'package:da_art_list/features/categories/category_detail_page.dart';
 import 'package:da_art_list/features/categories/category_form_page.dart';
 import 'package:da_art_list/features/categories/category_list_page.dart';
 import 'package:da_art_list/features/category_types/category_type_page.dart';
+import 'package:da_art_list/features/characters/character_detail_page.dart';
+import 'package:da_art_list/features/characters/character_form_page.dart';
+import 'package:da_art_list/features/characters/character_list_page.dart';
+import 'package:da_art_list/features/home/home_page.dart';
 import 'package:da_art_list/features/shell/main_shell.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -18,23 +23,23 @@ final GoRouter appRouter = GoRouter(
     // --- SHELL ROUTE (Contains the bottom navigation bar) ---
     ShellRoute(
       builder: (context, state, child) {
-        return MainShell(child: child, currentUri: state.uri);
+        return MainShell(currentUri: state.uri, child: child);
       },
       routes: [
         GoRoute(
           path: '/',
           pageBuilder: (context, state) =>
-              NoTransitionPage(child: _placeholderPage('Home')),
+              const NoTransitionPage(child: HomePage()),
         ),
         GoRoute(
           path: '/characters',
           pageBuilder: (context, state) =>
-              NoTransitionPage(child: _placeholderPage('Characters')),
+              const NoTransitionPage(child: CharacterListPage()),
         ),
         GoRoute(
           path: '/categories',
           pageBuilder: (context, state) =>
-              NoTransitionPage(child: const CategoryListPage()),
+              const NoTransitionPage(child: CategoryListPage()),
         ),
         GoRoute(
           path: '/history',
@@ -47,15 +52,17 @@ final GoRouter appRouter = GoRouter(
     // --- ROUTES OUTSIDE THE SHELL (No bottom nav) ---
     GoRoute(
       path: '/character/new',
-      builder: (context, state) => _placeholderPage('New Character'),
+      builder: (context, state) => const CharacterFormPage(),
     ),
     GoRoute(
       path: '/character/:id',
-      builder: (context, state) => _placeholderPage('Character Details'),
+      builder: (context, state) =>
+          CharacterDetailPage(characterId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/character/:id/edit',
-      builder: (context, state) => _placeholderPage('Edit Character'),
+      builder: (context, state) =>
+          CharacterFormPage(characterId: state.pathParameters['id']),
     ),
     GoRoute(
       path: '/category/new',

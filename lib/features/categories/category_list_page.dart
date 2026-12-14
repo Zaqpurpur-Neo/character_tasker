@@ -59,37 +59,35 @@ class _CategoryListPageState extends State<CategoryListPage> {
               valueListenable: typeRepo.listenable,
               builder: (context, box, _) {
                 final types = typeRepo.getAll();
-                return ListView.builder(
+                return SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  itemCount: types.length + 1,
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: FilterChip(
-                          label: const Text('All'),
-                          selected: _selectedTypeId == null,
-                          onSelected: (selected) {
-                            setState(() => _selectedTypeId = null);
-                          },
-                        ),
-                      );
-                    }
-
-                    final type = types[index - 1];
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: FilterChip(
-                        label: Text(type.name),
-                        selected: _selectedTypeId == type.id,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      FilterChip(
+                        label: const Text('All'),
+                        selected: _selectedTypeId == null,
                         onSelected: (selected) {
-                          setState(() {
-                            _selectedTypeId = selected ? type.id : null;
-                          });
+                          setState(() => _selectedTypeId = null);
                         },
                       ),
-                    );
-                  },
+                      const SizedBox(width: 8),
+                      ...types.map((type) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: Text(type.name),
+                            selected: _selectedTypeId == type.id,
+                            onSelected: (selected) {
+                              setState(() {
+                                _selectedTypeId = selected ? type.id : null;
+                              });
+                            },
+                          ),
+                        );
+                      }).toList(),
+                    ],
+                  ),
                 );
               },
             ),

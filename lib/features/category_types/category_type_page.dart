@@ -1,10 +1,10 @@
+import 'package:da_art_list/data/models/category_type.dart';
+import 'package:da_art_list/data/repositories/category_type_repository.dart';
+import 'package:da_art_list/shared/widgets/confirm_dialog.dart';
+import 'package:da_art_list/shared/widgets/empty_state.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
-import '../../data/repositories/category_type_repository.dart';
-import '../../data/models/category_type.dart';
-import '../../shared/widgets/confirm_dialog.dart';
-import '../../shared/widgets/empty_state.dart';
 
 class CategoryTypePage extends StatelessWidget {
   const CategoryTypePage({super.key});

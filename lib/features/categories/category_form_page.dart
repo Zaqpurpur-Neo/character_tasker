@@ -1,6 +1,7 @@
 import 'package:da_art_list/data/repositories/category_repository.dart';
 import 'package:da_art_list/data/repositories/category_type_repository.dart';
 import 'package:da_art_list/shared/widgets/image_picker_field.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -125,7 +126,7 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
 
             // Type dropdown
             DropdownButtonFormField<String>(
-              value: _selectedTypeId,
+              initialValue: _selectedTypeId,
               decoration: const InputDecoration(
                 labelText: 'Type',
                 border: OutlineInputBorder(),
