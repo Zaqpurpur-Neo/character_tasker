@@ -1,24 +1,33 @@
 import 'package:flutter/material.dart';
 
 /// Palette
-/// #092328 darkest  -> background
-/// #12544F dark teal -> containers, selected things
-/// #2A835F green    -> secondary
-/// #8BBB92 light    -> primary (buttons, icons, highlights)
+/// Neutral dark base, light green is the accent.
+///
+/// #090909 background
+/// #141414 surface (cards, nav bar, text fields)
+/// #1E1E1E surfaceHigh (things on top of cards, snackbar)
+/// #8BBB92 mint  -> main accent (buttons, selected icons, highlights)
+/// #2A835F green -> second accent (small things, badges)
 class AppColors {
-  static const background = Color(0xFF092328);
-  static const deepTeal = Color(0xFF12544F);
-  static const green = Color(0xFF2A835F);
+  // Neutrals
+  static const background = Color(0xFF090909);
+  static const surface = Color(0xFF141414);
+  static const surfaceHigh = Color(0xFF1E1E1E);
+  static const outline = Color(0xFF3A3A3A);
+  static const outlineSoft = Color(0xFF262626);
+
+  // Text
+  static const text = Color(0xFFEDEDED);
+  static const textDim = Color(0xFF9E9E9E);
+
+  // Accents
   static const mint = Color(0xFF8BBB92);
+  static const green = Color(0xFF2A835F);
 
-  // Not in the palette, made by me so cards can be seen on the background.
-  // It is just a bit lighter than the background.
-  static const surface = Color(0xFF0E3036);
-  static const surfaceHigh = Color(0xFF143B41);
-
-  // Text: almost white with a tiny green tint, easier on the eyes than pure white
-  static const text = Color(0xFFE3F0E6);
-  static const textDim = Color(0xFFA6BFB0);
+  // Dark green tint, used for the selected indicator in the nav bar
+  // and for containers that should feel "accent" but not bright.
+  // Not in the palette, it is mint mixed into the dark background.
+  static const mintContainer = Color(0xFF1F3326);
 }
 
 class AppTheme {
@@ -26,19 +35,19 @@ class AppTheme {
     brightness: Brightness.dark,
     primary: AppColors.mint,
     onPrimary: AppColors.background,
-    primaryContainer: AppColors.deepTeal,
-    onPrimaryContainer: AppColors.text,
+    primaryContainer: AppColors.mintContainer,
+    onPrimaryContainer: AppColors.mint,
     secondary: AppColors.green,
     onSecondary: Colors.white,
-    secondaryContainer: AppColors.deepTeal,
+    secondaryContainer: AppColors.mintContainer,
     onSecondaryContainer: AppColors.text,
     error: Color(0xFFFF8A80),
     onError: AppColors.background,
     surface: AppColors.background,
     onSurface: AppColors.text,
     onSurfaceVariant: AppColors.textDim,
-    outline: Color(0xFF4F7F73),
-    outlineVariant: Color(0xFF1F4A4A),
+    outline: AppColors.outline,
+    outlineVariant: AppColors.outlineSoft,
     surfaceContainerLowest: AppColors.background,
     surfaceContainerLow: AppColors.surface,
     surfaceContainer: AppColors.surface,
@@ -62,7 +71,7 @@ class AppTheme {
 
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
-        indicatorColor: AppColors.deepTeal,
+        indicatorColor: AppColors.mintContainer,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
@@ -104,7 +113,7 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
 
-      dividerColor: AppColors.deepTeal,
+      dividerColor: AppColors.outlineSoft,
     );
   }
 }

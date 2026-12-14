@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:da_art_list/data/models/character.dart';
 import 'package:da_art_list/data/repositories/category_repository.dart';
 import 'package:da_art_list/data/repositories/character_repository.dart';
+import 'package:da_art_list/data/repositories/settings_repository.dart';
+import 'package:da_art_list/features/characters/character_filter.dart';
 import 'package:da_art_list/features/characters/widgets/character_card.dart';
+import 'package:da_art_list/features/characters/widgets/character_filter_sheet.dart';
 import 'package:da_art_list/shared/widgets/confirm_dialog.dart';
 import 'package:da_art_list/shared/widgets/empty_state.dart';
 
@@ -17,173 +22,160 @@ class CharacterListPage extends StatefulWidget {
 }
 
 class _CharacterListPageState extends State<CharacterListPage> {
-  String _searchQuery = '';
-  String? _selectedCategoryId;
-  CharacterState? _selectedState;
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value, CharacterFilter filter) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      filter.searchText = value;
+      filter.notifyListeners();
+    });
+  }
+
+  void _showFilterSheet(BuildContext context) {
+    final filter = context.read<CharacterFilter>();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => CharacterFilterSheet(filter: filter),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final charRepo = context.watch<CharacterRepository>();
     final catRepo = context.watch<CategoryRepository>();
+    final settingsRepo = context.watch<SettingsRepository>();
+    final filter = context.watch<CharacterFilter>();
+    final activeId = settingsRepo.activeCharacterId;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Characters')),
+      appBar: AppBar(
+        title: const Text('Characters'),
+        actions: [
+          IconButton(
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(Icons.filter_alt_outlined),
+                if (filter.hasActiveFilters)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.error,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            onPressed: () => _showFilterSheet(context),
+          ),
+        ],
+      ),
       body: Column(
         children: [
-          // Search field
           Padding(
             padding: const EdgeInsets.all(16),
             child: TextField(
               decoration: InputDecoration(
-                hintText: 'Search characters...',
+                hintText: 'Search characters or categories...',
                 prefixIcon: const Icon(Icons.search),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              onChanged: (value) => setState(() => _searchQuery = value),
+              onChanged: (value) => _onSearchChanged(value, filter),
             ),
           ),
-
-          // Category filter chips
-          SizedBox(
-            height: 50,
-            child: ValueListenableBuilder(
-              valueListenable: catRepo.listenable,
-              builder: (context, box, _) {
-                final categories = catRepo.getAll();
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      FilterChip(
-                        label: const Text('All Categories'),
-                        selected: _selectedCategoryId == null,
-                        onSelected: (selected) {
-                          setState(() => _selectedCategoryId = null);
+          if (filter.hasActiveFilters)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (filter.states.isNotEmpty)
+                    ...filter.states.map(
+                      (s) => _ActiveFilterChip(
+                        label: s.name.toUpperCase(),
+                        onRemove: () {
+                          filter.states.remove(s);
+                          filter.notifyListeners();
                         },
                       ),
-                      const SizedBox(width: 8),
-                      ...categories.map((category) {
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: FilterChip(
-                            label: Text(category.name),
-                            selected: _selectedCategoryId == category.id,
-                            onSelected: (selected) {
-                              setState(() {
-                                _selectedCategoryId = selected
-                                    ? category.id
-                                    : null;
-                              });
-                            },
-                          ),
-                        );
-                      }).toList(),
-                    ],
-                  ),
-                );
-              },
+                    ),
+                  if (filter.createdRange != null)
+                    _ActiveFilterChip(
+                      label: 'Date Range',
+                      onRemove: () {
+                        filter.createdRange = null;
+                        filter.notifyListeners();
+                      },
+                    ),
+                  if (filter.sort != CharacterSort.newest)
+                    _ActiveFilterChip(
+                      label: 'Sorted: ${filter.sort.name}',
+                      onRemove: () {
+                        filter.sort = CharacterSort.newest;
+                        filter.notifyListeners();
+                      },
+                    ),
+                ],
+              ),
             ),
-          ),
-
-          // State filter chips
-          // State filter chips
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                FilterChip(
-                  label: const Text('All States'),
-                  selected: _selectedState == null,
-                  onSelected: (selected) {
-                    setState(() => _selectedState = null);
-                  },
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('Todo'),
-                  selected: _selectedState == CharacterState.todo,
-                  onSelected: (selected) {
-                    setState(() {
-                      _selectedState = selected ? CharacterState.todo : null;
-                    });
-                  },
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('In Progress'),
-                  selected: _selectedState == CharacterState.progress,
-                  onSelected: (selected) {
-                    setState(() {
-                      _selectedState = selected
-                          ? CharacterState.progress
-                          : null;
-                    });
-                  },
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('Done'),
-                  selected: _selectedState == CharacterState.done,
-                  onSelected: (selected) {
-                    setState(() {
-                      _selectedState = selected ? CharacterState.done : null;
-                    });
-                  },
-                ),
-              ],
-            ),
-          ),
-
-          // Character list
           Expanded(
             child: ValueListenableBuilder(
               valueListenable: charRepo.listenable,
               builder: (context, box, _) {
-                var characters = charRepo.getAll();
+                final filteredCharacters = filter.apply(
+                  charRepo.getAll(),
+                  catRepo,
+                );
 
-                // Apply search filter
-                if (_searchQuery.isNotEmpty) {
-                  characters = characters
-                      .where(
-                        (c) => c.name.toLowerCase().contains(
-                          _searchQuery.toLowerCase(),
+                if (filteredCharacters.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const EmptyState(
+                          icon: Icons.search_off,
+                          message: 'No characters match your filters.',
                         ),
-                      )
-                      .toList();
-                }
-
-                // Apply category filter
-                if (_selectedCategoryId != null) {
-                  characters = characters
-                      .where((c) => c.categoryId == _selectedCategoryId)
-                      .toList();
-                }
-
-                // Apply state filter
-                if (_selectedState != null) {
-                  characters = characters
-                      .where((c) => c.state == _selectedState)
-                      .toList();
-                }
-
-                if (characters.isEmpty) {
-                  return const EmptyState(
-                    icon: Icons.people_outline,
-                    message: 'No characters found.',
+                        if (filter.hasActiveFilters) ...[
+                          const SizedBox(height: 16),
+                          FilledButton.tonal(
+                            onPressed: filter.clear,
+                            child: const Text('Clear all filters'),
+                          ),
+                        ],
+                      ],
+                    ),
                   );
                 }
 
                 return ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: characters.length,
+                  itemCount: filteredCharacters.length,
                   itemBuilder: (context, index) {
-                    final character = characters[index];
+                    final character = filteredCharacters[index];
                     final category = catRepo.getById(character.categoryId);
                     final categoryName = category?.name ?? 'Unknown';
+                    final anotherIsActive =
+                        activeId != null && character.id != activeId;
 
                     return CharacterCard(
                       character: character,
@@ -192,6 +184,10 @@ class _CharacterListPageState extends State<CharacterListPage> {
                       onEdit: () =>
                           context.push('/character/${character.id}/edit'),
                       onDelete: () => _deleteCharacter(context, character),
+                      onStart: character.state == CharacterState.todo
+                          ? () => _startCharacter(context, character)
+                          : null,
+                      isStartDisabled: anotherIsActive,
                     );
                   },
                 );
@@ -207,6 +203,27 @@ class _CharacterListPageState extends State<CharacterListPage> {
     );
   }
 
+  Future<void> _startCharacter(
+    BuildContext context,
+    Character character,
+  ) async {
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: 'Start Working',
+      message: 'Start working on ${character.name}?',
+      confirmText: 'Start',
+    );
+    if (!confirmed || !context.mounted) return;
+
+    final error = await context.read<CharacterRepository>().startCharacter(
+      character.id,
+    );
+    if (context.mounted && error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
+
   Future<void> _deleteCharacter(
     BuildContext context,
     Character character,
@@ -217,11 +234,25 @@ class _CharacterListPageState extends State<CharacterListPage> {
       message: 'Are you sure you want to delete "${character.name}"?',
       confirmText: 'Delete',
     );
+    if (!confirmed || !context.mounted) return;
 
-    if (!confirmed) return;
+    await context.read<CharacterRepository>().delete(character.id);
+  }
+}
 
-    final repo = context.read<CharacterRepository>();
-    await repo.delete(character.id);
-    if (!context.mounted) return;
+class _ActiveFilterChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onRemove;
+
+  const _ActiveFilterChip({required this.label, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    return Chip(
+      label: Text(label, style: const TextStyle(fontSize: 12)),
+      deleteIcon: const Icon(Icons.close, size: 16),
+      onDeleted: onRemove,
+      backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+    );
   }
 }

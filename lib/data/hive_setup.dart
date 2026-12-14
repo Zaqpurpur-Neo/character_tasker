@@ -1,4 +1,5 @@
 import 'package:da_art_list/data/hive_registrar.g.dart';
+import 'package:da_art_list/data/repositories/character_repository.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -36,4 +37,6 @@ Future<void> initHive() async {
       await typeBox.put(newType.id, newType);
     }
   }
+
+  await CharacterRepository().repairActiveState();
 }

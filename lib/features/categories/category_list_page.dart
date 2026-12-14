@@ -1,12 +1,12 @@
-import 'dart:io';
-
-import 'package:da_art_list/data/models/category.dart';
-import 'package:da_art_list/data/repositories/category_repository.dart';
-import 'package:da_art_list/data/repositories/category_type_repository.dart';
-import 'package:da_art_list/shared/widgets/empty_state.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
+import '../../data/repositories/category_repository.dart';
+import '../../data/repositories/category_type_repository.dart';
+import '../../data/models/category.dart';
+import '../../shared/widgets/empty_state.dart';
+import 'category_filter.dart';
 
 class CategoryListPage extends StatefulWidget {
   const CategoryListPage({super.key});
@@ -16,18 +16,39 @@ class CategoryListPage extends StatefulWidget {
 }
 
 class _CategoryListPageState extends State<CategoryListPage> {
-  String _searchQuery = '';
-  String? _selectedTypeId;
-
   @override
   Widget build(BuildContext context) {
     final catRepo = context.watch<CategoryRepository>();
     final typeRepo = context.watch<CategoryTypeRepository>();
+    final filter = context.watch<CategoryFilter>();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Categories'),
         actions: [
+          PopupMenuButton<CategorySort>(
+            icon: const Icon(Icons.sort),
+            tooltip: 'Sort',
+            initialValue: filter.sort,
+            onSelected: (sort) {
+              filter.sort = sort;
+              filter.notifyListeners();
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: CategorySort.newest,
+                child: Text('Newest First'),
+              ),
+              PopupMenuItem(
+                value: CategorySort.oldest,
+                child: Text('Oldest First'),
+              ),
+              PopupMenuItem(
+                value: CategorySort.nameAZ,
+                child: Text('Name (A-Z)'),
+              ),
+            ],
+          ),
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: 'Manage types',
@@ -37,7 +58,6 @@ class _CategoryListPageState extends State<CategoryListPage> {
       ),
       body: Column(
         children: [
-          // Search field
           Padding(
             padding: const EdgeInsets.all(16),
             child: TextField(
@@ -48,11 +68,12 @@ class _CategoryListPageState extends State<CategoryListPage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              onChanged: (value) => setState(() => _searchQuery = value),
+              onChanged: (value) {
+                filter.searchText = value;
+                filter.notifyListeners();
+              },
             ),
           ),
-
-          // Filter chips
           SizedBox(
             height: 50,
             child: ValueListenableBuilder(
@@ -66,9 +87,10 @@ class _CategoryListPageState extends State<CategoryListPage> {
                     children: [
                       FilterChip(
                         label: const Text('All'),
-                        selected: _selectedTypeId == null,
+                        selected: filter.selectedTypeId == null,
                         onSelected: (selected) {
-                          setState(() => _selectedTypeId = null);
+                          filter.selectedTypeId = null;
+                          filter.notifyListeners();
                         },
                       ),
                       const SizedBox(width: 8),
@@ -77,11 +99,10 @@ class _CategoryListPageState extends State<CategoryListPage> {
                           padding: const EdgeInsets.only(right: 8),
                           child: FilterChip(
                             label: Text(type.name),
-                            selected: _selectedTypeId == type.id,
+                            selected: filter.selectedTypeId == type.id,
                             onSelected: (selected) {
-                              setState(() {
-                                _selectedTypeId = selected ? type.id : null;
-                              });
+                              filter.selectedTypeId = selected ? type.id : null;
+                              filter.notifyListeners();
                             },
                           ),
                         );
@@ -92,36 +113,30 @@ class _CategoryListPageState extends State<CategoryListPage> {
               },
             ),
           ),
-
-          // Category grid
           Expanded(
             child: ValueListenableBuilder(
               valueListenable: catRepo.listenable,
               builder: (context, box, _) {
-                var categories = catRepo.getAll();
-
-                // Apply search filter
-                if (_searchQuery.isNotEmpty) {
-                  categories = categories
-                      .where(
-                        (c) => c.name.toLowerCase().contains(
-                          _searchQuery.toLowerCase(),
-                        ),
-                      )
-                      .toList();
-                }
-
-                // Apply type filter
-                if (_selectedTypeId != null) {
-                  categories = categories
-                      .where((c) => c.categoryTypeId == _selectedTypeId)
-                      .toList();
-                }
+                final categories = filter.apply(catRepo.getAll());
 
                 if (categories.isEmpty) {
-                  return const EmptyState(
-                    icon: Icons.folder_outlined,
-                    message: 'No categories found.',
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const EmptyState(
+                          icon: Icons.folder_outlined,
+                          message: 'No categories found.',
+                        ),
+                        if (filter.hasActiveFilters) ...[
+                          const SizedBox(height: 16),
+                          FilledButton.tonal(
+                            onPressed: filter.clear,
+                            child: const Text('Clear filters'),
+                          ),
+                        ],
+                      ],
+                    ),
                   );
                 }
 
@@ -168,7 +183,6 @@ class _CategoryCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Icon preview
             Expanded(
               child: Container(
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
@@ -182,7 +196,6 @@ class _CategoryCard extends StatelessWidget {
                       ),
               ),
             ),
-            // Name and type
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(

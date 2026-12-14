@@ -1,15 +1,17 @@
 import 'dart:io';
 
 import 'package:da_art_list/data/models/character.dart';
+
 import 'package:flutter/material.dart';
 
-/// A reusable card showing a character's image, name, category, and state.
 class CharacterCard extends StatelessWidget {
   final Character character;
   final String categoryName;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final VoidCallback? onStart;
+  final bool isStartDisabled;
 
   const CharacterCard({
     super.key,
@@ -18,6 +20,8 @@ class CharacterCard extends StatelessWidget {
     this.onTap,
     this.onEdit,
     this.onDelete,
+    this.onStart,
+    this.isStartDisabled = false,
   });
 
   @override
@@ -30,7 +34,6 @@ class CharacterCard extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              // Character image
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.file(
@@ -41,8 +44,6 @@ class CharacterCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-
-              // Name and category
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,18 +67,48 @@ class CharacterCard extends StatelessWidget {
                   ],
                 ),
               ),
-
-              // State badge
               _StateBadge(state: character.state),
-
-              // Menu button
-              if (onEdit != null || onDelete != null)
+              if (onEdit != null || onDelete != null || onStart != null)
                 PopupMenuButton<String>(
                   onSelected: (value) {
-                    if (value == 'edit') onEdit?.call();
-                    if (value == 'delete') onDelete?.call();
+                    if (value == 'start') {
+                      if (isStartDisabled) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Finish or cancel the current character first',
+                            ),
+                          ),
+                        );
+                      } else {
+                        onStart?.call();
+                      }
+                    } else if (value == 'edit') {
+                      onEdit?.call();
+                    } else if (value == 'delete') {
+                      onDelete?.call();
+                    }
                   },
                   itemBuilder: (context) => [
+                    if (onStart != null)
+                      PopupMenuItem(
+                        value: 'start',
+                        child: Row(
+                          children: [
+                            const Text('Start'),
+                            if (isStartDisabled)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: Icon(
+                                  Icons.lock,
+                                  size: 16,
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.5),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     if (onEdit != null)
                       const PopupMenuItem(value: 'edit', child: Text('Edit')),
                     if (onDelete != null)
