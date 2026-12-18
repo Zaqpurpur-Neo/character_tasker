@@ -1,25 +1,26 @@
+import 'package:da_art_list/data/models/category.dart' as modelCategory;
+import 'package:da_art_list/data/models/character.dart';
+import 'package:da_art_list/data/models/history_event.dart';
+import 'package:da_art_list/data/repositories/history_repository.dart';
 import 'package:da_art_list/data/services/image_services.dart';
 import 'package:flutter/foundation.dart';
-import 'package:hive_ce_flutter/adapters.dart';
+
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:uuid/uuid.dart';
 
-import '../models/category.dart' as models;
-import '../models/character.dart';
-
 class CategoryRepository {
-  final Box<models.Category> _box;
+  final Box<modelCategory.Category> _box;
+  final HistoryRepository _historyRepo;
 
-  CategoryRepository() : _box = Hive.box<models.Category>('categories');
+  CategoryRepository(this._historyRepo)
+    : _box = Hive.box<modelCategory.Category>('categories');
 
-  ValueListenable<Box<models.Category>> get listenable => _box.listenable();
-
-  List<models.Category> getAll() => _box.values.toList();
-
-  models.Category? getById(String id) => _box.get(id);
-
-  List<models.Category> getByType(String typeId) {
-    return _box.values.where((c) => c.categoryTypeId == typeId).toList();
-  }
+  ValueListenable<Box<modelCategory.Category>> get listenable =>
+      _box.listenable();
+  List<modelCategory.Category> getAll() => _box.values.toList();
+  modelCategory.Category? getById(String id) => _box.get(id);
+  List<modelCategory.Category> getByType(String typeId) =>
+      _box.values.where((c) => c.categoryTypeId == typeId).toList();
 
   Future<String?> add({
     required String name,
@@ -29,17 +30,15 @@ class CategoryRepository {
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'Name cannot be empty.';
-
     final lower = trimmed.toLowerCase();
-    final exists = _box.values.any(
+    if (_box.values.any(
       (c) =>
           c.categoryTypeId == categoryTypeId && c.name.toLowerCase() == lower,
-    );
-    if (exists) {
+    )) {
       return 'A category with this name already exists in this type.';
     }
 
-    final newCat = models.Category(
+    final newCat = modelCategory.Category(
       id: const Uuid().v4(),
       name: trimmed,
       categoryTypeId: categoryTypeId,
@@ -48,43 +47,43 @@ class CategoryRepository {
       createdAt: DateTime.now(),
     );
     await _box.put(newCat.id, newCat);
+    _historyRepo.record(
+      HistoryType.created,
+      TargetKind.category,
+      newCat.id,
+      newCat.name,
+    );
     return null;
   }
 
   Future<String?> update({
     required String id,
     required String name,
-    // Made required so the caller must explicitly pass the current or new path,
-    // preventing accidental deletion if the parameter is omitted.
     required String? imagePath,
     required String? bannerImagePath,
   }) async {
     final existing = _box.get(id);
     if (existing == null) return 'Category not found.';
-
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'Name cannot be empty.';
-
     final lower = trimmed.toLowerCase();
-    final exists = _box.values.any(
+    if (_box.values.any(
       (c) =>
           c.id != id &&
           c.categoryTypeId == existing.categoryTypeId &&
           c.name.toLowerCase() == lower,
-    );
-    if (exists) {
+    )) {
       return 'A category with this name already exists in this type.';
     }
 
-    // Delete old images from storage if they are being replaced or removed
     if (existing.imagePath != imagePath) {
       await ImageService.deleteImage(existing.imagePath);
     }
+
     if (existing.bannerImagePath != bannerImagePath) {
       await ImageService.deleteImage(existing.bannerImagePath);
     }
-
-    final updated = models.Category(
+    final updated = modelCategory.Category(
       id: existing.id,
       name: trimmed,
       categoryTypeId: existing.categoryTypeId,
@@ -92,24 +91,30 @@ class CategoryRepository {
       bannerImagePath: bannerImagePath,
       createdAt: existing.createdAt,
     );
+
     await _box.put(id, updated);
+    _historyRepo.record(
+      HistoryType.edited,
+      TargetKind.category,
+      id,
+      updated.name,
+    );
     return null;
   }
 
   Future<String?> delete(String id) async {
     final charBox = Hive.box<Character>('characters');
-    final used = charBox.values.any((c) => c.categoryId == id);
-    if (used) {
+    if (charBox.values.any((c) => c.categoryId == id)) {
       return 'Cannot delete: this category is used by one or more characters.';
     }
-
     final existing = _box.get(id);
+    final name = existing?.name ?? 'Unknown';
     if (existing != null) {
       await ImageService.deleteImage(existing.imagePath);
       await ImageService.deleteImage(existing.bannerImagePath);
     }
-
     await _box.delete(id);
+    _historyRepo.record(HistoryType.deleted, TargetKind.category, id, name);
     return null;
   }
 }

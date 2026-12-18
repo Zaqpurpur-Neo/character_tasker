@@ -5,8 +5,15 @@ import 'package:da_art_list/data/models/character.dart';
 import 'package:da_art_list/data/repositories/category_repository.dart';
 import 'package:da_art_list/data/repositories/category_type_repository.dart';
 import 'package:da_art_list/data/repositories/character_repository.dart';
+import 'package:da_art_list/features/characters/character_view_mode.dart';
+import 'package:da_art_list/features/characters/widgets/character_card.dart';
+import 'package:da_art_list/shared/widgets/app_avatar.dart';
+import 'package:da_art_list/shared/widgets/app_list_row.dart';
 import 'package:da_art_list/shared/widgets/confirm_dialog.dart';
 import 'package:da_art_list/shared/widgets/empty_state.dart';
+import 'package:da_art_list/app/theme.dart';
+import 'package:da_art_list/shared/widgets/section_label.dart';
+import 'package:da_art_list/shared/widgets/status_badge.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +27,9 @@ class CategoryDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final catRepo = context.watch<CategoryRepository>();
+    final typeRepo = context.watch<CategoryTypeRepository>();
+    final charRepo = context.watch<CharacterRepository>();
+    final viewMode = context.watch<CharacterViewModeNotifier>();
     final category = catRepo.getById(categoryId);
 
     if (category == null) {
@@ -29,123 +39,189 @@ class CategoryDetailPage extends StatelessWidget {
       );
     }
 
-    return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          // Banner image
-          SliverAppBar(
-            expandedHeight: 200,
-            pinned: true,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.edit),
-                onPressed: () => context.push('/category/$categoryId/edit'),
-              ),
-              IconButton(
-                icon: const Icon(Icons.delete),
-                onPressed: () => _deleteCategory(context, category),
-              ),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: category.bannerImagePath != null
-                  ? Image.file(
-                      File(category.bannerImagePath!),
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                    ),
-            ),
-          ),
+    final type = typeRepo.getById(category.categoryTypeId);
+    final characters = charRepo.getByCategory(categoryId);
 
-          // Category info
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Icon overlapping the banner
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.surface,
-                            width: 4,
-                          ),
-                        ),
-                        child: ClipOval(
-                          child: category.imagePath != null
-                              ? Image.file(
-                                  File(category.imagePath!),
-                                  fit: BoxFit.cover,
-                                )
-                              : Container(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .surfaceContainerHighest,
-                                  child: Icon(
-                                    Icons.folder,
-                                    size: 48,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.3),
-                                  ),
-                                ),
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(category.name),
+        actions: [
+          IconButton(
+            icon: Icon(
+              viewMode.value == CharacterViewMode.list
+                  ? Icons.grid_view_outlined
+                  : Icons.list_outlined,
+              size: 20,
+            ),
+            onPressed: () => viewMode.toggle(),
+          ),
+          IconButton(
+            icon: const Icon(Icons.edit_outlined, size: 20),
+            onPressed: () => context.push('/category/$categoryId/edit'),
+          ),
+          IconButton(
+            icon: Icon(
+              Icons.delete_outlined,
+              size: 20,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => _deleteCategory(context, category),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          // Banner
+          SizedBox(
+            height: 180, // Increased from 140
+            child: Stack(
+              clipBehavior: Clip.none, // Allow avatar to overflow
+              alignment: Alignment.bottomCenter,
+              children: [
+                if (category.bannerImagePath != null)
+                  Container(
+                    width: double.infinity,
+                    height: 180,
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: AppColors.outlineSoft,
+                          width: 1,
                         ),
                       ),
-                    ],
+                    ),
+                    child: ClipRect(
+                      child: Image.file(
+                        File(category.bannerImagePath!),
+                        fit: BoxFit.cover,
+                        height: 180,
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    width: double.infinity,
+                    height: 180,
+                    color: AppColors.surface,
+                    child: CustomPaint(
+                      painter: _DotGridPainter(),
+                      child: const SizedBox.expand(),
+                    ),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Name
+                Positioned(
+                  bottom: -36,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.background,
+                    ),
+                    padding: const EdgeInsets.all(3),
+                    child: AppAvatar(
+                      imagePath: category.imagePath,
+                      size: 72,
+                      circle: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 56),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  category.name,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text,
+                  ),
+                ),
+                if (type != null) ...[
+                  const SizedBox(height: 4),
                   Text(
-                    category.name,
-                    style: Theme.of(context).textTheme.headlineMedium,
+                    type.name.toUpperCase(),
+                    style: const TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textDim,
+                      letterSpacing: 0.8,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-
-                  // Type name
-                  _CategoryTypeLabel(categoryTypeId: category.categoryTypeId),
                 ],
-              ),
+              ],
             ),
           ),
-
-          // Characters list
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                'Characters',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
+          const SizedBox(height: 24),
+          const Divider(color: AppColors.outlineSoft, height: 1),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: SectionLabel(text: 'CHARACTERS'),
           ),
-
-          _CharactersList(categoryId: categoryId),
+          if (characters.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: EmptyState(
+                icon: Icons.people_outlined,
+                title: 'No characters yet',
+                subtitle: 'Add characters to this category',
+              ),
+            )
+          else if (viewMode.value == CharacterViewMode.grid)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 0.65,
+                ),
+                itemCount: characters.length,
+                itemBuilder: (context, index) {
+                  final character = characters[index];
+                  return CharacterCard(
+                    character: character,
+                    categoryName: category.name,
+                    onTap: () => context.push('/character/${character.id}'),
+                  );
+                },
+              ),
+            )
+          else
+            ...characters.map((character) {
+              return AppListRow(
+                leading: AppAvatar(imagePath: character.imagePath, size: 48),
+                title: character.name,
+                subtitle: category.name.toUpperCase(),
+                trailing: StatusBadge(state: character.state),
+                onTap: () => context.push('/character/${character.id}'),
+              );
+            }),
+          const SizedBox(height: 32),
         ],
       ),
     );
   }
 
-  Future<void> _deleteCategory(BuildContext context, Category category) async {
+  Future<void> _deleteCategory(BuildContext context, category) async {
     final confirmed = await showConfirmDialog(
       context: context,
       title: 'Delete Category',
       message: 'Are you sure you want to delete "${category.name}"?',
       confirmText: 'Delete',
+      isDestructive: true,
     );
 
-    if (!confirmed) return;
+    if (!confirmed || !context.mounted) return;
 
     final repo = context.read<CategoryRepository>();
     final error = await repo.delete(category.id);
@@ -160,95 +236,22 @@ class CategoryDetailPage extends StatelessWidget {
   }
 }
 
-class _CategoryTypeLabel extends StatelessWidget {
-  final String categoryTypeId;
-
-  const _CategoryTypeLabel({required this.categoryTypeId});
-
+class _DotGridPainter extends CustomPainter {
   @override
-  Widget build(BuildContext context) {
-    final typeRepo = context.watch<CategoryTypeRepository>();
-    final type = typeRepo.getById(categoryTypeId);
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.outlineSoft
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.fill;
 
-    return Text(
-      type?.name ?? 'Unknown Type',
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-      ),
-    );
-  }
-}
-
-class _CharactersList extends StatelessWidget {
-  final String categoryId;
-
-  const _CharactersList({required this.categoryId});
-
-  @override
-  Widget build(BuildContext context) {
-    final charRepo = context.watch<CharacterRepository>();
-
-    return ValueListenableBuilder(
-      valueListenable: charRepo.listenable,
-      builder: (context, box, _) {
-        final characters = charRepo.getByCategory(categoryId);
-
-        if (characters.isEmpty) {
-          return SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: EmptyState(
-                icon: Icons.people_outline,
-                message: 'No characters yet.\nTap + to add one.',
-              ),
-            ),
-          );
-        }
-
-        return SliverList(
-          delegate: SliverChildBuilderDelegate((context, index) {
-            final character = characters[index];
-            return _CharacterTile(character: character);
-          }, childCount: characters.length),
-        );
-      },
-    );
-  }
-}
-
-class _CharacterTile extends StatelessWidget {
-  final Character character;
-
-  const _CharacterTile({required this.character});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundImage: FileImage(File(character.imagePath)),
-      ),
-      title: Text(character.name),
-      subtitle: Text(
-        character.state.name.toUpperCase(),
-        style: TextStyle(
-          color: _getStateColor(context, character.state),
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      onTap: () => context.push('/character/${character.id}'),
-    );
-  }
-
-  Color _getStateColor(BuildContext context, state) {
-    switch (state) {
-      case CharacterState.todo:
-        return Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
-      case CharacterState.progress:
-        return Theme.of(context).colorScheme.primary;
-      case CharacterState.done:
-        return Theme.of(context).colorScheme.tertiary;
-      default:
-        return Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
+    const spacing = 16.0;
+    for (double x = spacing / 2; x < size.width; x += spacing) {
+      for (double y = spacing / 2; y < size.height; y += spacing) {
+        canvas.drawCircle(Offset(x, y), 0.75, paint);
+      }
     }
   }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

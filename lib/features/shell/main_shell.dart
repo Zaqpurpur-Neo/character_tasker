@@ -7,7 +7,6 @@ class MainShell extends StatelessWidget {
 
   const MainShell({super.key, required this.child, required this.currentUri});
 
-  // Determines which tab should be highlighted based on the current route
   int _calculateSelectedIndex(BuildContext context) {
     final location = currentUri.path;
     if (location == '/') return 0;
@@ -24,8 +23,6 @@ class MainShell extends StatelessWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _calculateSelectedIndex(context),
         onDestinationSelected: (index) {
-          // context.go() replaces the current route instead of pushing a new one,
-          // which is the correct behavior for bottom navigation tabs.
           switch (index) {
             case 0:
               context.go('/');
@@ -44,22 +41,22 @@ class MainShell extends StatelessWidget {
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
+            selectedIcon: Icon(Icons.home_outlined),
             label: 'Home',
           ),
           NavigationDestination(
             icon: Icon(Icons.people_outline),
-            selectedIcon: Icon(Icons.people),
+            selectedIcon: Icon(Icons.people_outline),
             label: 'Characters',
           ),
           NavigationDestination(
             icon: Icon(Icons.folder_outlined),
-            selectedIcon: Icon(Icons.folder),
+            selectedIcon: Icon(Icons.folder_outlined),
             label: 'Categories',
           ),
           NavigationDestination(
             icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history),
+            selectedIcon: Icon(Icons.history_outlined),
             label: 'History',
           ),
         ],

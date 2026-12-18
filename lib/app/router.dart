@@ -5,13 +5,14 @@ import 'package:da_art_list/features/category_types/category_type_page.dart';
 import 'package:da_art_list/features/characters/character_detail_page.dart';
 import 'package:da_art_list/features/characters/character_form_page.dart';
 import 'package:da_art_list/features/characters/character_list_page.dart';
+import 'package:da_art_list/features/history/history_changes_page.dart';
+import 'package:da_art_list/features/history/history_page.dart';
+import 'package:da_art_list/features/history/history_work_page.dart';
 import 'package:da_art_list/features/home/home_page.dart';
 import 'package:da_art_list/features/shell/main_shell.dart';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-// Simple placeholder page for now
 Widget _placeholderPage(String title) => Scaffold(
   appBar: AppBar(title: Text(title)),
   body: Center(child: Text('Placeholder for $title')),
@@ -20,11 +21,9 @@ Widget _placeholderPage(String title) => Scaffold(
 final GoRouter appRouter = GoRouter(
   initialLocation: '/',
   routes: [
-    // --- SHELL ROUTE (Contains the bottom navigation bar) ---
     ShellRoute(
-      builder: (context, state, child) {
-        return MainShell(currentUri: state.uri, child: child);
-      },
+      builder: (context, state, child) =>
+          MainShell(currentUri: state.uri, child: child),
       routes: [
         GoRoute(
           path: '/',
@@ -44,12 +43,10 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/history',
           pageBuilder: (context, state) =>
-              NoTransitionPage(child: _placeholderPage('History')),
+              const NoTransitionPage(child: HistoryPage()),
         ),
       ],
     ),
-
-    // --- ROUTES OUTSIDE THE SHELL (No bottom nav) ---
     GoRoute(
       path: '/character/new',
       builder: (context, state) => const CharacterFormPage(),
@@ -81,6 +78,14 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/category-types',
       builder: (context, state) => const CategoryTypePage(),
+    ),
+    GoRoute(
+      path: '/history/changes',
+      builder: (context, state) => const HistoryChangesPage(),
+    ),
+    GoRoute(
+      path: '/history/work',
+      builder: (context, state) => const HistoryWorkPage(),
     ),
   ],
 );

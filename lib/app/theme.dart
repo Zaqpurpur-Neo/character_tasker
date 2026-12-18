@@ -1,119 +1,228 @@
 import 'package:flutter/material.dart';
 
-/// Palette
-/// Neutral dark base, light green is the accent.
-///
-/// #090909 background
-/// #141414 surface (cards, nav bar, text fields)
-/// #1E1E1E surfaceHigh (things on top of cards, snackbar)
-/// #8BBB92 mint  -> main accent (buttons, selected icons, highlights)
-/// #2A835F green -> second accent (small things, badges)
 class AppColors {
-  // Neutrals
-  static const background = Color(0xFF090909);
-  static const surface = Color(0xFF141414);
-  static const surfaceHigh = Color(0xFF1E1E1E);
-  static const outline = Color(0xFF3A3A3A);
-  static const outlineSoft = Color(0xFF262626);
-
-  // Text
-  static const text = Color(0xFFEDEDED);
-  static const textDim = Color(0xFF9E9E9E);
-
-  // Accents
-  static const mint = Color(0xFF8BBB92);
-  static const green = Color(0xFF2A835F);
-
-  // Dark green tint, used for the selected indicator in the nav bar
-  // and for containers that should feel "accent" but not bright.
-  // Not in the palette, it is mint mixed into the dark background.
-  static const mintContainer = Color(0xFF1F3326);
+  static const Color background = Color(0xFF090909);
+  static const Color surface = Color(0xFF141414);
+  static const Color surfaceHigh = Color(0xFF1E1E1E);
+  static const Color outlineSoft = Color(0xFF262626);
+  static const Color outline = Color(0xFF3A3A3A);
+  static const Color text = Color(0xFFEDEDED);
+  static const Color textDim = Color(0xFF9E9E9E);
+  static const Color mint = Color(0xFF8BBB92);
+  static const Color green = Color(0xFF2A835F);
+  static const Color mintContainer = Color(0xFF1F3326);
 }
 
 class AppTheme {
-  static const _scheme = ColorScheme(
-    brightness: Brightness.dark,
-    primary: AppColors.mint,
-    onPrimary: AppColors.background,
-    primaryContainer: AppColors.mintContainer,
-    onPrimaryContainer: AppColors.mint,
-    secondary: AppColors.green,
-    onSecondary: Colors.white,
-    secondaryContainer: AppColors.mintContainer,
-    onSecondaryContainer: AppColors.text,
-    error: Color(0xFFFF8A80),
-    onError: AppColors.background,
-    surface: AppColors.background,
-    onSurface: AppColors.text,
-    onSurfaceVariant: AppColors.textDim,
-    outline: AppColors.outline,
-    outlineVariant: AppColors.outlineSoft,
-    surfaceContainerLowest: AppColors.background,
-    surfaceContainerLow: AppColors.surface,
-    surfaceContainer: AppColors.surface,
-    surfaceContainerHigh: AppColors.surfaceHigh,
-    surfaceContainerHighest: AppColors.surfaceHigh,
-  );
-
   static ThemeData get dark {
+    final colorScheme = ColorScheme.dark(
+      background: AppColors.background,
+      surface: AppColors.surface,
+      onSurface: AppColors.text,
+      primary: AppColors.mint,
+      onPrimary: AppColors.background,
+      secondary: AppColors.green,
+      onSecondary: AppColors.text,
+      tertiary: AppColors.mint,
+      error: Colors.redAccent,
+      outline: AppColors.outlineSoft,
+      outlineVariant: AppColors.outline,
+    );
+
     return ThemeData(
       useMaterial3: true,
-      colorScheme: _scheme,
+      brightness: Brightness.dark,
+      colorScheme: colorScheme,
       scaffoldBackgroundColor: AppColors.background,
-
-      appBarTheme: const AppBarTheme(
+      fontFamily: 'Inter',
+      textTheme: TextTheme(
+        headlineMedium: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: AppColors.text,
+        ),
+        titleLarge: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: AppColors.text,
+        ),
+        bodyLarge: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+          color: AppColors.text,
+        ),
+        bodyMedium: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+          color: AppColors.textDim,
+        ),
+        bodySmall: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+          color: AppColors.textDim,
+        ),
+        labelLarge: TextStyle(
+          fontFamily: 'JetBrainsMono',
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textDim,
+          letterSpacing: 0.8,
+        ),
+      ),
+      appBarTheme: AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.text,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: AppColors.text,
+        ),
       ),
-
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
+        backgroundColor: AppColors.surface,
+        selectedItemColor: AppColors.mint,
+        unselectedItemColor: AppColors.textDim,
+        type: BottomNavigationBarType.fixed,
+        elevation: 0,
+      ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.mintContainer,
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return IconThemeData(
-            color: selected ? AppColors.mint : AppColors.textDim,
-          );
-        }),
+        elevation: 0,
+        surfaceTintColor: Colors.transparent,
+        shadowColor: Colors.transparent,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
+          if (states.contains(WidgetState.selected)) {
+            return TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: AppColors.mint,
+            );
+          }
           return TextStyle(
+            fontFamily: 'Inter',
             fontSize: 12,
-            color: selected ? AppColors.mint : AppColors.textDim,
+            fontWeight: FontWeight.w400,
+            color: AppColors.textDim,
           );
         }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return IconThemeData(color: AppColors.mint, size: 20);
+          }
+          return IconThemeData(color: AppColors.textDim, size: 20);
+        }),
       ),
-
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.mint,
-        foregroundColor: AppColors.background,
-      ),
-
       inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.surface,
+        filled: false,
+        fillColor: Colors.transparent,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(6),
+          borderSide: BorderSide(color: AppColors.outlineSoft, width: 1),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(6),
+          borderSide: BorderSide(color: AppColors.outlineSoft, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.mint, width: 1.5),
+          borderRadius: BorderRadius.circular(6),
+          borderSide: BorderSide(color: AppColors.mint, width: 1),
         ),
-        labelStyle: const TextStyle(color: AppColors.textDim),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
+        labelStyle: TextStyle(
+          fontFamily: 'JetBrainsMono',
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: AppColors.textDim,
+          letterSpacing: 0.8,
+        ),
+        hintStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          color: AppColors.textDim,
+        ),
       ),
-
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: AppColors.outlineSoft, width: 1),
+        ),
+        titleTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: AppColors.text,
+        ),
+        contentTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          color: AppColors.text,
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.surfaceHigh,
-        contentTextStyle: const TextStyle(color: AppColors.text),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        contentTextStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          color: AppColors.text,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(color: AppColors.outlineSoft, width: 1),
+        ),
+        elevation: 0,
       ),
-
-      dividerColor: AppColors.outlineSoft,
+      chipTheme: ChipThemeData(
+        backgroundColor: Colors.transparent,
+        selectedColor: AppColors.mintContainer,
+        disabledColor: Colors.transparent,
+        labelStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 13,
+          color: AppColors.textDim,
+        ),
+        secondaryLabelStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 13,
+          color: AppColors.mint,
+        ),
+        side: BorderSide(color: AppColors.outlineSoft, width: 1),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        elevation: 0,
+        shadowColor: Colors.transparent,
+      ),
+      dividerTheme: DividerThemeData(
+        color: AppColors.outlineSoft,
+        thickness: 1,
+        space: 0,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.surfaceHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(color: AppColors.outlineSoft, width: 1),
+        ),
+        textStyle: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          color: AppColors.text,
+        ),
+      ),
     );
   }
 }

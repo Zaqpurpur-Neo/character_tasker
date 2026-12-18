@@ -11,6 +11,9 @@ extension HiveRegistrar on HiveInterface {
     registerAdapter(CategoryTypeAdapter());
     registerAdapter(CharacterAdapter());
     registerAdapter(CharacterStateAdapter());
+    registerAdapter(HistoryEventAdapter());
+    registerAdapter(HistoryTypeAdapter());
+    registerAdapter(TargetKindAdapter());
   }
 }
 
@@ -20,5 +23,8 @@ extension IsolatedHiveRegistrar on IsolatedHiveInterface {
     registerAdapter(CategoryTypeAdapter());
     registerAdapter(CharacterAdapter());
     registerAdapter(CharacterStateAdapter());
+    registerAdapter(HistoryEventAdapter());
+    registerAdapter(HistoryTypeAdapter());
+    registerAdapter(TargetKindAdapter());
   }
 }

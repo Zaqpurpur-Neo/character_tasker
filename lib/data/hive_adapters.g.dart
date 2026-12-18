@@ -261,3 +261,166 @@ class CharacterAdapter extends TypeAdapter<Character> {
           runtimeType == other.runtimeType &&
           typeId == other.typeId;
 }
+
+class HistoryTypeAdapter extends TypeAdapter<HistoryType> {
+  @override
+  final typeId = 4;
+
+  @override
+  HistoryType read(BinaryReader reader) {
+    switch (reader.readByte()) {
+      case 0:
+        return HistoryType.created;
+      case 1:
+        return HistoryType.edited;
+      case 2:
+        return HistoryType.deleted;
+      case 3:
+        return HistoryType.started;
+      case 4:
+        return HistoryType.cancelled;
+      case 5:
+        return HistoryType.done;
+      case 6:
+        return HistoryType.undone;
+      default:
+        return HistoryType.created;
+    }
+  }
+
+  @override
+  void write(BinaryWriter writer, HistoryType obj) {
+    switch (obj) {
+      case HistoryType.created:
+        writer.writeByte(0);
+      case HistoryType.edited:
+        writer.writeByte(1);
+      case HistoryType.deleted:
+        writer.writeByte(2);
+      case HistoryType.started:
+        writer.writeByte(3);
+      case HistoryType.cancelled:
+        writer.writeByte(4);
+      case HistoryType.done:
+        writer.writeByte(5);
+      case HistoryType.undone:
+        writer.writeByte(6);
+    }
+  }
+
+  @override
+  int get hashCode => typeId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HistoryTypeAdapter &&
+          runtimeType == other.runtimeType &&
+          typeId == other.typeId;
+}
+
+class TargetKindAdapter extends TypeAdapter<TargetKind> {
+  @override
+  final typeId = 5;
+
+  @override
+  TargetKind read(BinaryReader reader) {
+    switch (reader.readByte()) {
+      case 0:
+        return TargetKind.type;
+      case 1:
+        return TargetKind.category;
+      case 2:
+        return TargetKind.character;
+      default:
+        return TargetKind.type;
+    }
+  }
+
+  @override
+  void write(BinaryWriter writer, TargetKind obj) {
+    switch (obj) {
+      case TargetKind.type:
+        writer.writeByte(0);
+      case TargetKind.category:
+        writer.writeByte(1);
+      case TargetKind.character:
+        writer.writeByte(2);
+    }
+  }
+
+  @override
+  int get hashCode => typeId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TargetKindAdapter &&
+          runtimeType == other.runtimeType &&
+          typeId == other.typeId;
+}
+
+class HistoryEventAdapter extends TypeAdapter<HistoryEvent> {
+  @override
+  final typeId = 6;
+
+  @override
+  HistoryEvent read(BinaryReader reader) {
+    final numOfFields = reader.readByte();
+    dynamic field0, field1, field2, field3, field4, field5;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        case 2:
+          field2 = reader.read();
+        case 3:
+          field3 = reader.read();
+        case 4:
+          field4 = reader.read();
+        case 5:
+          field5 = reader.read();
+        default:
+          reader.read();
+      }
+    }
+    return HistoryEvent(
+      id: field0 as String,
+      type: field1 as HistoryType,
+      kind: field2 as TargetKind,
+      targetId: field3 as String,
+      targetName: field4 as String,
+      timestamp: field5 as DateTime,
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, HistoryEvent obj) {
+    writer
+      ..writeByte(6)
+      ..writeByte(0)
+      ..write(obj.id)
+      ..writeByte(1)
+      ..write(obj.type)
+      ..writeByte(2)
+      ..write(obj.kind)
+      ..writeByte(3)
+      ..write(obj.targetId)
+      ..writeByte(4)
+      ..write(obj.targetName)
+      ..writeByte(5)
+      ..write(obj.timestamp);
+  }
+
+  @override
+  int get hashCode => typeId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HistoryEventAdapter &&
+          runtimeType == other.runtimeType &&
+          typeId == other.typeId;
+}

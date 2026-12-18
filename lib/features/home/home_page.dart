@@ -1,7 +1,11 @@
 import 'package:da_art_list/data/repositories/category_repository.dart';
 import 'package:da_art_list/data/repositories/character_repository.dart';
-import 'package:da_art_list/features/characters/widgets/character_card.dart';
 import 'package:da_art_list/features/home/widgets/current_work_card.dart';
+import 'package:da_art_list/shared/widgets/app_avatar.dart';
+import 'package:da_art_list/shared/widgets/app_list_row.dart';
+import 'package:da_art_list/shared/widgets/section_label.dart';
+import 'package:da_art_list/shared/widgets/status_badge.dart';
+import 'package:da_art_list/app/theme.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -16,7 +20,7 @@ class HomePage extends StatelessWidget {
     final catRepo = context.watch<CategoryRepository>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Character Tracker')),
+      appBar: AppBar(title: const Text('Home')),
       body: ValueListenableBuilder(
         valueListenable: charRepo.listenable,
         builder: (context, box, _) {
@@ -27,32 +31,28 @@ class HomePage extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              const SectionLabel(text: 'NOW'),
               const CurrentWorkCard(),
               const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Latest Characters',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  if (latestCharacters.isNotEmpty)
-                    TextButton(
-                      onPressed: () => context.go('/characters'),
-                      child: const Text('See more'),
-                    ),
-                ],
+              SectionLabel(
+                text: 'LATEST',
+                trailing: latestCharacters.isNotEmpty
+                    ? TextButton(
+                        onPressed: () => context.go('/characters'),
+                        child: const Text('See more'),
+                      )
+                    : null,
               ),
-              const SizedBox(height: 8),
               if (latestCharacters.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(32),
+                const Padding(
+                  padding: EdgeInsets.all(32),
                   child: Center(
                     child: Text(
                       'No characters yet',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.5),
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        color: AppColors.textDim,
                       ),
                     ),
                   ),
@@ -62,13 +62,15 @@ class HomePage extends StatelessWidget {
                   final category = catRepo.getById(character.categoryId);
                   final categoryName = category?.name ?? 'Unknown';
 
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: CharacterCard(
-                      character: character,
-                      categoryName: categoryName,
-                      onTap: () => context.push('/character/${character.id}'),
+                  return AppListRow(
+                    leading: AppAvatar(
+                      imagePath: character.imagePath,
+                      size: 48,
                     ),
+                    title: character.name,
+                    subtitle: categoryName,
+                    trailing: StatusBadge(state: character.state),
+                    onTap: () => context.push('/character/${character.id}'),
                   );
                 }),
             ],

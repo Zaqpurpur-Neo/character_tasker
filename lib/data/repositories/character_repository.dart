@@ -1,27 +1,28 @@
 import 'package:da_art_list/data/models/character.dart';
+import 'package:da_art_list/data/models/history_event.dart';
+import 'package:da_art_list/data/repositories/history_repository.dart';
 import 'package:da_art_list/data/services/image_services.dart';
-
 import 'package:flutter/foundation.dart';
-import 'package:hive_ce_flutter/adapters.dart';
+
+import 'package:hive_ce/hive.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 class CharacterRepository {
   final Box<Character> _box;
   final Box<dynamic> _settingsBox;
+  final HistoryRepository _historyRepo;
 
-  CharacterRepository()
+  CharacterRepository(this._historyRepo)
     : _box = Hive.box<Character>('characters'),
       _settingsBox = Hive.box<dynamic>('settings');
 
   ValueListenable<Box<Character>> get listenable => _box.listenable();
-
   List<Character> getAll() => _box.values.toList();
-
   Character? getById(String id) => _box.get(id);
-
-  List<Character> getByCategory(String categoryId) {
-    return _box.values.where((c) => c.categoryId == categoryId).toList();
-  }
+  List<Character> getByCategory(String categoryId) =>
+      _box.values.where((c) => c.categoryId == categoryId).toList();
 
   Future<String?> add({
     required String name,
@@ -31,12 +32,10 @@ class CharacterRepository {
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'Name cannot be empty.';
-
     final lower = trimmed.toLowerCase();
-    final exists = _box.values.any(
+    if (_box.values.any(
       (c) => c.categoryId == categoryId && c.name.toLowerCase() == lower,
-    );
-    if (exists) {
+    )) {
       return 'A character with this name already exists in this category.';
     }
 
@@ -52,6 +51,12 @@ class CharacterRepository {
       updatedAt: now,
     );
     await _box.put(newChar.id, newChar);
+    _historyRepo.record(
+      HistoryType.created,
+      TargetKind.character,
+      newChar.id,
+      newChar.name,
+    );
     return null;
   }
 
@@ -63,18 +68,15 @@ class CharacterRepository {
   }) async {
     final existing = _box.get(id);
     if (existing == null) return 'Character not found.';
-
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'Name cannot be empty.';
-
     final lower = trimmed.toLowerCase();
-    final exists = _box.values.any(
+    if (_box.values.any(
       (c) =>
           c.id != id &&
           c.categoryId == existing.categoryId &&
           c.name.toLowerCase() == lower,
-    );
-    if (exists) {
+    )) {
       return 'A character with this name already exists in this category.';
     }
 
@@ -96,11 +98,18 @@ class CharacterRepository {
       completedAt: existing.completedAt,
     );
     await _box.put(id, updated);
+    _historyRepo.record(
+      HistoryType.edited,
+      TargetKind.character,
+      id,
+      updated.name,
+    );
     return null;
   }
 
   Future<String?> delete(String id) async {
     final existing = _box.get(id);
+    final name = existing?.name ?? 'Unknown';
     if (existing != null) {
       if (existing.state == CharacterState.progress) {
         await _settingsBox.delete('activeCharacterId');
@@ -108,6 +117,7 @@ class CharacterRepository {
       await ImageService.deleteImage(existing.imagePath);
     }
     await _box.delete(id);
+    _historyRepo.record(HistoryType.deleted, TargetKind.character, id, name);
     return null;
   }
 
@@ -117,7 +127,6 @@ class CharacterRepository {
     if (character.state != CharacterState.todo) {
       return 'Character must be in todo state to start.';
     }
-
     final inProgress = _box.values.firstWhere(
       (c) => c.state == CharacterState.progress,
       orElse: () => character,
@@ -142,6 +151,12 @@ class CharacterRepository {
     );
     await _box.put(id, updated);
     await _settingsBox.put('activeCharacterId', id);
+    _historyRepo.record(
+      HistoryType.started,
+      TargetKind.character,
+      id,
+      updated.name,
+    );
     return null;
   }
 
@@ -156,7 +171,6 @@ class CharacterRepository {
     final elapsed = character.startedAt != null
         ? now.difference(character.startedAt!).inSeconds
         : 0;
-
     final updated = Character(
       id: character.id,
       name: character.name,
@@ -172,6 +186,12 @@ class CharacterRepository {
     );
     await _box.put(id, updated);
     await _settingsBox.delete('activeCharacterId');
+    _historyRepo.record(
+      HistoryType.cancelled,
+      TargetKind.character,
+      id,
+      updated.name,
+    );
     return null;
   }
 
@@ -186,7 +206,6 @@ class CharacterRepository {
     final elapsed = character.startedAt != null
         ? now.difference(character.startedAt!).inSeconds
         : 0;
-
     final updated = Character(
       id: character.id,
       name: character.name,
@@ -202,6 +221,12 @@ class CharacterRepository {
     );
     await _box.put(id, updated);
     await _settingsBox.delete('activeCharacterId');
+    _historyRepo.record(
+      HistoryType.done,
+      TargetKind.character,
+      id,
+      updated.name,
+    );
     return null;
   }
 
@@ -227,19 +252,23 @@ class CharacterRepository {
       completedAt: null,
     );
     await _box.put(id, updated);
+    _historyRepo.record(
+      HistoryType.undone,
+      TargetKind.character,
+      id,
+      updated.name,
+    );
     return null;
   }
 
   Future<void> repairActiveState() async {
     final activeId = _settingsBox.get('activeCharacterId') as String?;
-
     if (activeId != null) {
       final character = _box.get(activeId);
       if (character == null || character.state != CharacterState.progress) {
         await _settingsBox.delete('activeCharacterId');
       }
     }
-
     final inProgressChars = _box.values
         .where((c) => c.state == CharacterState.progress)
         .toList();

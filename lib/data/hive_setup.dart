@@ -1,11 +1,13 @@
 import 'package:da_art_list/data/hive_registrar.g.dart';
+import 'package:da_art_list/data/models/category.dart';
+import 'package:da_art_list/data/models/category_type.dart';
+import 'package:da_art_list/data/models/character.dart';
+import 'package:da_art_list/data/models/history_event.dart';
 import 'package:da_art_list/data/repositories/character_repository.dart';
+import 'package:da_art_list/data/repositories/history_repository.dart';
+
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:uuid/uuid.dart';
-
-import 'models/category_type.dart';
-import 'models/category.dart';
-import 'models/character.dart';
 
 // Import the main file, NOT the .g.dart part file.
 // This gives us access to the generated Hive.registerAdapters() method.
@@ -21,6 +23,7 @@ Future<void> initHive() async {
   await Hive.openBox<Category>('categories');
   await Hive.openBox<Character>('characters');
   await Hive.openBox<dynamic>('settings');
+  await Hive.openBox<HistoryEvent>('history');
 
   // Seed default category types only if the box is empty
   final typeBox = Hive.box<CategoryType>('category_types');
@@ -38,5 +41,5 @@ Future<void> initHive() async {
     }
   }
 
-  await CharacterRepository().repairActiveState();
+  await CharacterRepository(HistoryRepository()).repairActiveState();
 }

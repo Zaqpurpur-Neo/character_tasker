@@ -1,10 +1,11 @@
+import 'package:da_art_list/data/models/character.dart';
+import 'package:da_art_list/data/repositories/category_repository.dart';
+import 'package:da_art_list/data/repositories/category_type_repository.dart';
+import 'package:da_art_list/features/characters/character_filter.dart';
+import 'package:da_art_list/shared/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
-import '../../../data/repositories/category_repository.dart';
-import '../../../data/repositories/category_type_repository.dart';
-import '../../../data/models/character.dart';
-import '../character_filter.dart';
+import 'package:da_art_list/app/theme.dart';
 
 class CharacterFilterSheet extends StatefulWidget {
   final CharacterFilter filter;
@@ -16,7 +17,6 @@ class CharacterFilterSheet extends StatefulWidget {
 }
 
 class _CharacterFilterSheetState extends State<CharacterFilterSheet> {
-  // Temporary state to allow "Apply" / "Cancel" behavior
   late String _tempSearch;
   late Set<String> _tempCategoryIds;
   late Set<String> _tempCategoryTypeIds;
@@ -76,44 +76,69 @@ class _CharacterFilterSheetState extends State<CharacterFilterSheet> {
     final categories = catRepo.getAll();
     final types = typeRepo.getAll();
 
-    return Padding(
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+        border: Border(top: BorderSide(color: AppColors.outlineSoft, width: 1)),
+      ),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,
-        left: 16,
-        right: 16,
-        top: 16,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Filters', style: Theme.of(context).textTheme.titleLarge),
-              TextButton(onPressed: _clear, child: const Text('Clear all')),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'FILTERS',
+                  style: TextStyle(
+                    fontFamily: 'JetBrainsMono',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textDim,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                TextButton(onPressed: _clear, child: const Text('Clear all')),
+              ],
+            ),
           ),
-          const Divider(),
-          Expanded(
+          const Divider(color: AppColors.outlineSoft, height: 1),
+          Flexible(
             child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _SectionTitle(title: 'State'),
+                  const Text(
+                    'STATE',
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textDim,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: CharacterState.values.map((state) {
-                      return FilterChip(
-                        label: Text(state.name.toUpperCase()),
+                      return _FilterChip(
+                        label: state.name.toUpperCase(),
                         selected: _tempStates.contains(state),
-                        onSelected: (selected) {
+                        onTap: () {
                           setState(() {
-                            if (selected) {
-                              _tempStates.add(state);
-                            } else {
+                            if (_tempStates.contains(state)) {
                               _tempStates.remove(state);
+                            } else {
+                              _tempStates.add(state);
                             }
                           });
                         },
@@ -121,20 +146,30 @@ class _CharacterFilterSheetState extends State<CharacterFilterSheet> {
                     }).toList(),
                   ),
                   const SizedBox(height: 16),
-                  _SectionTitle(title: 'Category Type'),
+                  const Text(
+                    'CATEGORY TYPE',
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textDim,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: types.map((type) {
-                      return FilterChip(
-                        label: Text(type.name),
+                      return _FilterChip(
+                        label: type.name,
                         selected: _tempCategoryTypeIds.contains(type.id),
-                        onSelected: (selected) {
+                        onTap: () {
                           setState(() {
-                            if (selected) {
-                              _tempCategoryTypeIds.add(type.id);
-                            } else {
+                            if (_tempCategoryTypeIds.contains(type.id)) {
                               _tempCategoryTypeIds.remove(type.id);
+                            } else {
+                              _tempCategoryTypeIds.add(type.id);
                             }
                           });
                         },
@@ -142,20 +177,30 @@ class _CharacterFilterSheetState extends State<CharacterFilterSheet> {
                     }).toList(),
                   ),
                   const SizedBox(height: 16),
-                  _SectionTitle(title: 'Category'),
+                  const Text(
+                    'CATEGORY',
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textDim,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: categories.map((cat) {
-                      return FilterChip(
-                        label: Text(cat.name),
+                      return _FilterChip(
+                        label: cat.name,
                         selected: _tempCategoryIds.contains(cat.id),
-                        onSelected: (selected) {
+                        onTap: () {
                           setState(() {
-                            if (selected) {
-                              _tempCategoryIds.add(cat.id);
-                            } else {
+                            if (_tempCategoryIds.contains(cat.id)) {
                               _tempCategoryIds.remove(cat.id);
+                            } else {
+                              _tempCategoryIds.add(cat.id);
                             }
                           });
                         },
@@ -163,85 +208,121 @@ class _CharacterFilterSheetState extends State<CharacterFilterSheet> {
                     }).toList(),
                   ),
                   const SizedBox(height: 16),
-                  _SectionTitle(title: 'Created Date'),
+                  const Text(
+                    'CREATED DATE',
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textDim,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   InkWell(
                     onTap: _pickDateRange,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(6),
                     child: Container(
-                      padding: const EdgeInsets.all(12),
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: Theme.of(context).colorScheme.outline,
+                          color: AppColors.outlineSoft,
+                          width: 1,
                         ),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(6),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.calendar_today, size: 20),
-                          const SizedBox(width: 12),
+                          const Icon(
+                            Icons.calendar_today_outlined,
+                            size: 16,
+                            color: AppColors.textDim,
+                          ),
+                          const SizedBox(width: 8),
                           Text(
                             _tempCreatedRange == null
                                 ? 'Any date'
                                 : '${_tempCreatedRange!.start.day}/${_tempCreatedRange!.start.month}/${_tempCreatedRange!.start.year} - ${_tempCreatedRange!.end.day}/${_tempCreatedRange!.end.month}/${_tempCreatedRange!.end.year}',
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 14,
+                              color: AppColors.text,
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  _SectionTitle(title: 'Sort By'),
-                  DropdownButtonFormField<CharacterSort>(
-                    value: _tempSort,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                  const Text(
+                    'SORT BY',
+                    style: TextStyle(
+                      fontFamily: 'JetBrainsMono',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textDim,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: AppColors.outlineSoft,
+                        width: 1,
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<CharacterSort>(
+                        value: _tempSort,
+                        isExpanded: true,
+                        items: const [
+                          DropdownMenuItem(
+                            value: CharacterSort.newest,
+                            child: Text('Newest First'),
+                          ),
+                          DropdownMenuItem(
+                            value: CharacterSort.oldest,
+                            child: Text('Oldest First'),
+                          ),
+                          DropdownMenuItem(
+                            value: CharacterSort.nameAZ,
+                            child: Text('Name (A-Z)'),
+                          ),
+                          DropdownMenuItem(
+                            value: CharacterSort.nameZA,
+                            child: Text('Name (Z-A)'),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (value != null) setState(() => _tempSort = value);
+                        },
                       ),
                     ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: CharacterSort.newest,
-                        child: Text('Newest First'),
-                      ),
-                      DropdownMenuItem(
-                        value: CharacterSort.oldest,
-                        child: Text('Oldest First'),
-                      ),
-                      DropdownMenuItem(
-                        value: CharacterSort.nameAZ,
-                        child: Text('Name (A-Z)'),
-                      ),
-                      DropdownMenuItem(
-                        value: CharacterSort.nameZA,
-                        child: Text('Name (Z-A)'),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value != null) setState(() => _tempSort = value);
-                    },
                   ),
                   const SizedBox(height: 24),
                 ],
               ),
             ),
           ),
+          const Divider(color: AppColors.outlineSoft, height: 1),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: SecondaryButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
+                    label: 'Cancel',
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: FilledButton(
-                    onPressed: _apply,
-                    child: const Text('Apply'),
-                  ),
+                  child: PrimaryButton(onPressed: _apply, label: 'Apply'),
                 ),
               ],
             ),
@@ -252,19 +333,43 @@ class _CharacterFilterSheetState extends State<CharacterFilterSheet> {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  final String title;
-  const _SectionTitle({required this.title});
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.bold,
-          color: Theme.of(context).colorScheme.primary,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.mintContainer : Colors.transparent,
+          border: Border.all(
+            color: selected ? AppColors.mint : AppColors.outlineSoft,
+            width: 1,
+          ),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              fontWeight: FontWeight.w400,
+              color: selected ? AppColors.mint : AppColors.textDim,
+            ),
+          ),
         ),
       ),
     );

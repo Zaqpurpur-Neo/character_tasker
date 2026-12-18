@@ -1,7 +1,10 @@
 import 'package:da_art_list/data/models/category_type.dart';
 import 'package:da_art_list/data/repositories/category_type_repository.dart';
+import 'package:da_art_list/shared/widgets/app_list_row.dart';
+import 'package:da_art_list/shared/widgets/buttons.dart';
 import 'package:da_art_list/shared/widgets/confirm_dialog.dart';
 import 'package:da_art_list/shared/widgets/empty_state.dart';
+import 'package:da_art_list/app/theme.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -22,7 +25,8 @@ class CategoryTypePage extends StatelessWidget {
           if (types.isEmpty) {
             return const EmptyState(
               icon: Icons.category_outlined,
-              message: 'No category types yet.\nTap + to add one.',
+              title: 'No category types',
+              subtitle: 'Add your first category type',
             );
           }
 
@@ -30,15 +34,11 @@ class CategoryTypePage extends StatelessWidget {
             itemCount: types.length,
             itemBuilder: (context, index) {
               final type = types[index];
-              return ListTile(
-                title: Text(type.name),
-                trailing: PopupMenuButton<String>(
-                  onSelected: (value) =>
-                      _handleMenuAction(context, type, value),
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(value: 'rename', child: Text('Rename')),
-                    const PopupMenuItem(value: 'delete', child: Text('Delete')),
-                  ],
+              return AppListRow(
+                title: type.name,
+                trailing: IconButton(
+                  icon: const Icon(Icons.more_vert_outlined, size: 20),
+                  onPressed: () => _showMenu(context, type),
                 ),
                 onTap: () => _showRenameDialog(context, type),
               );
@@ -48,21 +48,51 @@ class CategoryTypePage extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddDialog(context),
-        child: const Icon(Icons.add),
+        backgroundColor: AppColors.mint,
+        foregroundColor: AppColors.background,
+        elevation: 0,
+        child: const Icon(Icons.add_outlined, size: 20),
       ),
     );
   }
 
-  Future<void> _handleMenuAction(
-    BuildContext context,
-    CategoryType type,
-    String action,
-  ) async {
-    if (action == 'rename') {
-      await _showRenameDialog(context, type);
-    } else if (action == 'delete') {
-      await _deleteType(context, type);
-    }
+  void _showMenu(BuildContext context, CategoryType type) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined, size: 20),
+              title: const Text('Rename'),
+              onTap: () {
+                Navigator.pop(context);
+                _showRenameDialog(context, type);
+              },
+            ),
+            ListTile(
+              leading: Icon(
+                Icons.delete_outlined,
+                size: 20,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              title: Text(
+                'Delete',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                _deleteType(context, type);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _showAddDialog(BuildContext context) async {
@@ -79,11 +109,12 @@ class CategoryTypePage extends StatelessWidget {
           decoration: const InputDecoration(hintText: 'Type name'),
         ),
         actions: [
-          TextButton(
+          SecondaryButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            label: 'Cancel',
           ),
-          TextButton(
+          const SizedBox(width: 8),
+          PrimaryButton(
             onPressed: () async {
               final error = await repo.add(controller.text);
               if (!context.mounted) return;
@@ -93,7 +124,7 @@ class CategoryTypePage extends StatelessWidget {
                     .showSnackBar(SnackBar(content: Text(error)));
               }
             },
-            child: const Text('Add'),
+            label: 'Add',
           ),
         ],
       ),
@@ -117,11 +148,12 @@ class CategoryTypePage extends StatelessWidget {
           decoration: const InputDecoration(hintText: 'New name'),
         ),
         actions: [
-          TextButton(
+          SecondaryButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+            label: 'Cancel',
           ),
-          TextButton(
+          const SizedBox(width: 8),
+          PrimaryButton(
             onPressed: () async {
               final error = await repo.rename(type.id, controller.text);
               if (!context.mounted) return;
@@ -131,7 +163,7 @@ class CategoryTypePage extends StatelessWidget {
                     .showSnackBar(SnackBar(content: Text(error)));
               }
             },
-            child: const Text('Rename'),
+            label: 'Rename',
           ),
         ],
       ),
@@ -144,6 +176,7 @@ class CategoryTypePage extends StatelessWidget {
       title: 'Delete Type',
       message: 'Are you sure you want to delete "${type.name}"?',
       confirmText: 'Delete',
+      isDestructive: true,
     );
 
     if (!confirmed) return;

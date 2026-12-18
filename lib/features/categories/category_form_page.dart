@@ -1,6 +1,11 @@
+import 'dart:io';
+
 import 'package:da_art_list/data/repositories/category_repository.dart';
 import 'package:da_art_list/data/repositories/category_type_repository.dart';
-import 'package:da_art_list/shared/widgets/image_picker_field.dart';
+import 'package:da_art_list/app/theme.dart';
+import 'package:da_art_list/data/services/image_services.dart';
+import 'package:da_art_list/shared/widgets/app_panel.dart';
+import 'package:da_art_list/shared/widgets/buttons.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -40,7 +45,6 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
         _bannerPath = category.bannerImagePath;
       }
     } else {
-      // For new categories, select the first available type
       final typeRepo = context.read<CategoryTypeRepository>();
       final types = typeRepo.getAll();
       if (types.isNotEmpty) {
@@ -53,6 +57,20 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
   void dispose() {
     _nameController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickIcon() async {
+    final newPath = await ImageService.pickAndSaveImage();
+    if (newPath != null && mounted) {
+      setState(() => _iconPath = newPath);
+    }
+  }
+
+  Future<void> _pickBanner() async {
+    final newPath = await ImageService.pickAndSaveImage();
+    if (newPath != null && mounted) {
+      setState(() => _bannerPath = newPath);
+    }
   }
 
   Future<void> _save() async {
@@ -106,15 +124,21 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
           children: [
-            // Name field
+            const Text(
+              'NAME',
+              style: TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textDim,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 8),
             TextFormField(
               controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                border: OutlineInputBorder(),
-              ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
                   return 'Name is required';
@@ -122,56 +146,155 @@ class _CategoryFormPageState extends State<CategoryFormPage> {
                 return null;
               },
             ),
-            const SizedBox(height: 16),
-
-            // Type dropdown
-            DropdownButtonFormField<String>(
-              initialValue: _selectedTypeId,
-              decoration: const InputDecoration(
-                labelText: 'Type',
-                border: OutlineInputBorder(),
+            const SizedBox(height: 24),
+            const Text(
+              'TYPE',
+              style: TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textDim,
+                letterSpacing: 0.8,
               ),
-              items: types.map((type) {
-                return DropdownMenuItem(value: type.id, child: Text(type.name));
-              }).toList(),
-              onChanged: (value) {
-                setState(() => _selectedTypeId = value);
-              },
+            ),
+            const SizedBox(height: 8),
+            Container(
+              height: 40,
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.outlineSoft, width: 1),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedTypeId,
+                  isExpanded: true,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  items: types.map((type) {
+                    return DropdownMenuItem(
+                      value: type.id,
+                      child: Text(
+                        type.name,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          color: AppColors.text,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    setState(() => _selectedTypeId = value);
+                  },
+                ),
+              ),
             ),
             const SizedBox(height: 24),
-
-            // Icon image picker
-            ImagePickerField(
-              imagePath: _iconPath,
-              label: 'Icon (optional)',
-              icon: Icons.image,
-              onImageChanged: (path) {
-                setState(() => _iconPath = path);
-              },
+            const Text(
+              'ICON',
+              style: TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textDim,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 8),
+            AppPanel(
+              dashed: _iconPath == null,
+              onTap: _pickIcon,
+              child: _iconPath != null
+                  ? AspectRatio(
+                      aspectRatio: 1,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: Image.file(File(_iconPath!), fit: BoxFit.cover),
+                      ),
+                    )
+                  : const SizedBox(
+                      height: 80,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.image_outlined,
+                              size: 24,
+                              color: AppColors.textDim,
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'TAP TO ADD',
+                              style: TextStyle(
+                                fontFamily: 'JetBrainsMono',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textDim,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
             ),
             const SizedBox(height: 24),
-
-            // Banner image picker
-            ImagePickerField(
-              imagePath: _bannerPath,
-              label: 'Banner (optional)',
-              icon: Icons.panorama,
-              onImageChanged: (path) {
-                setState(() => _bannerPath = path);
-              },
+            const Text(
+              'BANNER',
+              style: TextStyle(
+                fontFamily: 'JetBrainsMono',
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textDim,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 8),
+            AppPanel(
+              dashed: _bannerPath == null,
+              onTap: _pickBanner,
+              child: _bannerPath != null
+                  ? AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: Image.file(
+                          File(_bannerPath!),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    )
+                  : const SizedBox(
+                      height: 100,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.panorama_outlined,
+                              size: 24,
+                              color: AppColors.textDim,
+                            ),
+                            SizedBox(height: 4),
+                            Text(
+                              'TAP TO ADD',
+                              style: TextStyle(
+                                fontFamily: 'JetBrainsMono',
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textDim,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
             ),
             const SizedBox(height: 32),
-
-            // Save button
-            FilledButton(
+            PrimaryButton(
               onPressed: _isLoading ? null : _save,
-              child: _isLoading
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(isEditing ? 'Save Changes' : 'Create Category'),
+              label: isEditing ? 'Save' : 'Create',
             ),
           ],
         ),

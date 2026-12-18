@@ -1,27 +1,19 @@
-enum HistoryType {
-  created,
-  edited,
-  deleted, // "manage" section
-  started,
-  done,
-  undone,
-  cancelled, // "work" section
-}
+enum HistoryType { created, edited, deleted, started, cancelled, done, undone }
 
-enum TargetKind { character, category, categoryType }
+enum TargetKind { type, category, character }
 
 class HistoryEvent {
   final String id;
   final HistoryType type;
-  final TargetKind targetKind;
+  final TargetKind kind;
   final String targetId;
-  final String targetName; // snapshot of the name at that time
+  final String targetName;
   final DateTime timestamp;
 
-  const HistoryEvent({
+  HistoryEvent({
     required this.id,
     required this.type,
-    required this.targetKind,
+    required this.kind,
     required this.targetId,
     required this.targetName,
     required this.timestamp,

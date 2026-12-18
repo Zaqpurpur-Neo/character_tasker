@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:da_art_list/app/theme.dart';
 import 'package:da_art_list/data/models/character.dart';
+import 'package:da_art_list/shared/widgets/app_avatar.dart';
 
 import 'package:flutter/material.dart';
 
@@ -24,135 +26,86 @@ class CharacterCard extends StatelessWidget {
     this.isStartDisabled = false,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.file(
-                  File(character.imagePath),
-                  width: 60,
-                  height: 60,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      character.name,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      categoryName,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface
-                            .withValues(alpha: 0.6),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              _StateBadge(state: character.state),
-              if (onEdit != null || onDelete != null || onStart != null)
-                PopupMenuButton<String>(
-                  onSelected: (value) {
-                    if (value == 'start') {
-                      if (isStartDisabled) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Finish or cancel the current character first',
-                            ),
-                          ),
-                        );
-                      } else {
-                        onStart?.call();
-                      }
-                    } else if (value == 'edit') {
-                      onEdit?.call();
-                    } else if (value == 'delete') {
-                      onDelete?.call();
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    if (onStart != null)
-                      PopupMenuItem(
-                        value: 'start',
-                        child: Row(
-                          children: [
-                            const Text('Start'),
-                            if (isStartDisabled)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 8),
-                                child: Icon(
-                                  Icons.lock,
-                                  size: 16,
-                                  color: Theme.of(context).colorScheme.onSurface
-                                      .withValues(alpha: 0.5),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    if (onEdit != null)
-                      const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                    if (onDelete != null)
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Text('Delete'),
-                      ),
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
+  Color _getStateColor(CharacterState state) {
+    switch (state) {
+      case CharacterState.todo:
+        return AppColors.textDim;
+      case CharacterState.progress:
+        return AppColors.mint;
+      case CharacterState.done:
+        return const Color(0xFF6FBF95);
+    }
   }
-}
-
-class _StateBadge extends StatelessWidget {
-  final CharacterState state;
-
-  const _StateBadge({required this.state});
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = switch (state) {
-      CharacterState.todo => ('TODO', Colors.grey),
-      CharacterState.progress => ('IN PROGRESS', Colors.green),
-      CharacterState.done => ('DONE', Colors.blue),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          color: color,
-        ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AspectRatio(
+            aspectRatio: 3 / 4,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: AppColors.outlineSoft, width: 1),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: AppAvatar(
+                      imagePath: character.imagePath,
+                      size: double.infinity,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 6,
+                  left: 6,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: _getStateColor(character.state),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.background, width: 1),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            character.name,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: AppColors.text,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 0),
+          Text(
+            categoryName.toUpperCase(),
+            style: const TextStyle(
+              fontFamily: 'JetBrainsMono',
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textDim,
+              letterSpacing: 0.8,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

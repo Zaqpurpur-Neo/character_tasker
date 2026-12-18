@@ -1,27 +1,56 @@
+import 'package:da_art_list/shared/widgets/buttons.dart';
+import 'package:da_art_list/app/theme.dart';
 import 'package:flutter/material.dart';
 
-/// Shows a simple confirmation dialog with a title, message, and two buttons.
-/// Returns true if the user confirms, false if they cancel.
 Future<bool> showConfirmDialog({
   required BuildContext context,
   required String title,
   required String message,
   String confirmText = 'Confirm',
   String cancelText = 'Cancel',
+  bool isDestructive = false,
 }) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(cancelText),
+      title: Text(
+        title,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: AppColors.text,
         ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: Text(confirmText),
+      ),
+      content: Text(
+        message,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+          color: AppColors.textDim,
+        ),
+      ),
+      actions: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            SecondaryButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              label: cancelText,
+            ),
+            const SizedBox(width: 8),
+            if (isDestructive)
+              DangerButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                label: confirmText,
+              )
+            else
+              PrimaryButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                label: confirmText,
+              ),
+          ],
         ),
       ],
     ),
